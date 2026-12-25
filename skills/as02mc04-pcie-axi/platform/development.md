@@ -89,12 +89,10 @@ FFT 的 `preview` 只算 CPU 参考，`replay` 只读已有数据，修改 RTL �
 | FFT 单镜像 | `make -C examples/pcie_fft bit` | `build/pcie_fft/pcie_fft.runs/impl_1/pcie_fft_top.bit` |
 | FFT Tandem | `make -C examples/pcie_fft tandem` | `build/tandem/fft_tandem1.bit` 和同次实现的 `fft_tandem2.bit` |
 
-**DFX 编译链。** [build.py](build.py) 检查平台记录和两个 DCP 的摘要。[rm.tcl](tcl/rm.tcl) 按文件名读取 RTL 目录顶层的 .sv/.v，独立综合 `user_top` 得到 `user.dcp`。
-检查综合警告、端口宽度、推断锁存、RAM/DSP 推断和资源余量。自定义 .xci、嵌套源码、包依赖与额外约束要显式接入仿真和综合。
-[module.tcl](tcl/module.tcl) 打开 `locked.dcp`，将用户 DCP 放入 `slot`，依次优化、布局、物理优化、布线，保存 `routed.dcp`，与 `base.dcp` 比较静态兼容性。
-[images.tcl](tcl/images.tcl) 生成局部镜像，主机打包同名 .bin 和 .json。新平台通过 [base.tcl](tcl/base.tcl) 先实现 ADD 基线，再清空分区、锁住静态布线。分区位于 CLOCKREGION_X2Y2。
+**DFX 编译链。** [Vivado DFX 编译与局部加载](dfx-flow.md)按实际脚本顺序解释每个检查点。首次实现静态区查 `guide dfx-base`，只改用户模块查 `guide dfx-rm`，打包和兼容性检查查 `guide dfx-check`。
+完整基线 `base.dcp` 供比较，锁定静态区 `locked.dcp` 供新模块实现，不要互换。
 
-**FFT 编译链。** 两种设计共享 XFFT 9.1 和 XDMA 4.2。单镜像使用 Vivado 工程运行。Tandem 依次运行 `tandem/ip.tcl`、`synth.tcl`、`route.tcl`，可按 `top.dcp → opt.dcp → placed.dcp → routed.dcp` 定位最后完成阶段。
+**FFT 编译链。** 两种设计共享 XFFT 9.1 和 XDMA 4.2。单镜像使用 Vivado 工程运行。[Tandem 逐级加载](../examples/pcie_fft/tandem/sequence.md)的构建依次运行 `tandem/ip.tcl`、`synth.tcl`、`route.tcl`，可按 `top.dcp → opt.dcp → placed.dcp → routed.dcp` 定位最后完成阶段。
 构建会成对生成两个阶段。能否只传 Stage 2 取决于板上 Stage 1 与本次构建配套及 MCAP 状态。勿把重新生成的一对镜像拆开与旧版本混用。
 
 ## 签核和时序收敛
@@ -132,7 +130,7 @@ report_cdc -summary
 | 新装 DFX 或恢复静态平台 | `jtag`，使用本版完整 `add/boot.bit` 临时加载 SRAM | 重扫后确认地址，复核平台 ID 和初始 ADD。自建平台用 `platform/host/dfx.py` 和对应清单 |
 | 独立 BAR 示例 | `axi-board`，用该工程的完整 bit 和 C 工具 | BAR0 签名 0x41303450，独占后做寄存器和 RAM 自检。与 DFX 可共用 PCI ID |
 | FFT 单镜像 | `dma`，JTAG 加载完整 `pcie_fft_top.bit` | 核对下载记录、XDMA 驱动、收发节点所属 BDF 和每帧结果 |
-| FFT Tandem | `tandem`，确认匹配的 Stage 1 等待配置，再用 MCAP 发送配套 Stage 2，切换后按 `dma` 核实通道 | MCAP 成功、Design Switch、FFT1 标识和实测回传。已有可运行 FFT 时可直接测试 |
+| FFT Tandem | `tandem`，确认匹配的 Stage 1 等待配置，再用 MCAP 发送配套 Stage 2，切换后按 `xdma` 核实通道 | MCAP 成功、Design Switch、FFT1 标识和实测回传。已有可运行 FFT 时可直接测试 |
 | 持久化 DFX | `flash`，仅限明确授权写入，核对器件、JEDEC、双备份、SRAM 实测和 MCS | 写后全片比对，重载、重扫、核对身份并复测。冷启动枚举另测 |
 
 完整重配置会中断 PCIe。先停止演示、进程和驱动访问，保存目标与上游桥快照，按对应流程移除、下载和重扫。

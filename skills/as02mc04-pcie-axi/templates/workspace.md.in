@@ -22,6 +22,13 @@ python3 -m unittest discover -s platform/host
 - [原生 AXI4-Lite 示例](examples/pcie_axi/README.md)使用独立完整镜像。运行 `make -C examples/pcie_axi sim host` 验证从设备并构建 C 工具。
 - [XDMA 流与 FFT](examples/pcie_fft/README.md)支持单镜像和 Tandem。运行 `make -C examples/pcie_fft test replay` 后打开 `build/fft_replay/index.html` 查看仿真回放。实板演示按 `python3 lab.py guide live` 操作。
 
+## 两种加载流程
+
+| 工程 | 按步骤查看 | 场景 |
+|---|---|---|
+| [Vivado DFX 编译与局部加载](platform/dfx-flow.md) | `python3 lab.py guide dfx-flow` | 首次实现 ADD 基线，或复用锁定静态区编译、验证并加载用户模块 |
+| [Tandem PCIe 逐级加载](examples/pcie_fft/tandem/sequence.md) | `python3 lab.py guide tandem` | 判断是否需要下载 Stage 1，核对 MCAP，发送配套 Stage 2 并验证 XDMA 回传 |
+
 ## 上板前
 
 查询 `python3 lab.py guide signoff` 和 `python3 lab.py guide deploy`。报告摘要只供定位。

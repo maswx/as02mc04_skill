@@ -16,6 +16,9 @@ Linux x86 主机 ── PCIe ── XDMA BAR0 ── shell_regs ── 寄存器
 配套的 `golden.mcs` 用于[单片 SPIx4 Flash 启动](golden.md)。本版未启用 Tandem Stage 1。
 在线加载仅操作局部镜像，不需要 PCIe remove/rescan、JTAG 或主机重启。
 
+构建前先看[Vivado DFX 逐步流程](dfx-flow.md)。初次构建静态平台、复用静态检查点实现新模块、打包与兼容性检查分别可用
+`python3 lab.py guide dfx-base`、`python3 lab.py guide dfx-rm`、`python3 lab.py guide dfx-check` 查看。
+
 ## 使用随包平台
 
 工作区已包含配套文件，不需要另找 DFX 包或重建静态区。用 `python3 lab.py verify` 核对哈希、

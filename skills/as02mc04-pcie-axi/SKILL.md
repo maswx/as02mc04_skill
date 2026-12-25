@@ -17,6 +17,11 @@ description: 在 AS02MC04 / XCKU3P 上开发、仿真和部署 FPGA IP。用于 
 | 主机内存双向 DMA、FFT、动态网页 | [独立流工程](examples/pcie_fft/README.md)，XDMA H2C/C2H 连接 256 位 AXI-Stream。现有 golden 无此通路 | `stream`、`fft`、`tandem`、`dma`、`live` |
 | 产品信息、持久启动 | [masw 和 SPI](platform/golden.md)，Flash 写入须有明确授权及双备份 | `vpd`、`flash` |
 
+## 编译与加载
+
+- [Vivado DFX](platform/dfx-flow.md) 从 `dfx-flow` 选路径。首次建平台查 `dfx-base`，已有锁定静态区查 `dfx-rm`，兼容性检查、打包和 ICAP 加载查 `dfx-check`。
+- [Tandem PCIe 逐级加载](examples/pcie_fft/tandem/sequence.md) 从 `tandem` 判断当前状态，按需查 `tandem-build → stage1 → mcap → stage2 → xdma`。异常查 `tandem-fault`。
+
 ## 按任务取上下文
 
 - `python3 lab.py guide` 列主题，`python3 lab.py guide sim` 只取一节。[开发流程](platform/development.md)依次为 `plan → rtl → sim → build → signoff → deploy`，遇错查 `debug`。从当前阶段开始，不必通读或重新初始化。

@@ -6,6 +6,8 @@ ROOT = Path(__file__).resolve().parents[1]
 FLOW = 'platform/development.md'
 DFX = 'platform/quickstart.md'
 SHELL = 'platform/README.md'
+DFX_FLOW = 'platform/dfx-flow.md'
+TANDEM = 'examples/pcie_fft/tandem/sequence.md'
 FFT = 'examples/pcie_fft/README.md'
 AXI = 'examples/pcie_axi/README.md'
 # Use the same Markdown in an installed skill and in a standalone lab.
@@ -17,6 +19,10 @@ TOPICS = {
     'signoff': (FLOW, '签核和时序收敛'),
     'deploy': (FLOW, '部署与验收'),
     'debug': (FLOW, '按现象定位故障'),
+    'dfx-flow': (DFX_FLOW, '选择 DFX 编译路径'),
+    'dfx-base': (DFX_FLOW, '首次构建 DFX 静态平台'),
+    'dfx-rm': (DFX_FLOW, '复用静态区编译 DFX 用户模块'),
+    'dfx-check': (DFX_FLOW, 'DFX 签核、打包与在线加载'),
     'dfx': (DFX, '3. 先复现一个小 IP，再换成项目的 IP'),
     'status': (DFX, '2. 确认平台和 PCIe 通路'),
     'demo': (DFX, '预编译演示与恢复'),
@@ -30,6 +36,12 @@ TOPICS = {
     'stream': (FFT, '流格式和自检'),
     'fft': (FFT, '仿真和完整构建'),
     'tandem': (FFT, 'Tandem PCIe 两阶段部署'),
+    'tandem-build': (TANDEM, '准备成对镜像'),
+    'stage1': (TANDEM, '加载 Stage 1'),
+    'mcap': (TANDEM, '枚举与检查 MCAP'),
+    'stage2': (TANDEM, '加载 Stage 2'),
+    'xdma': (TANDEM, '接管与实测'),
+    'tandem-fault': (TANDEM, '异常处理与恢复'),
     'dma': (FFT, '实板运行'),
     'live': (FFT, '局域网演示'),
     'vpd': ('platform/golden.md', '主机身份'),
@@ -39,7 +51,7 @@ TOPICS = {
 
 def guide(topic):
     if not topic:
-        return '\n'.join('{:10} {}'.format(key, title) for key, (_, title) in TOPICS.items())
+        return '\n'.join('{:13} {}'.format(key, title) for key, (_, title) in TOPICS.items())
     name, title = TOPICS[topic]
     text = (ROOT / name).read_text(encoding='utf-8')
     heading = '## ' + title + '\n'

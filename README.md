@@ -48,6 +48,13 @@ python3 lab.py report build/dfx/mul_v1
 `report` 指向本次实现报告所在目录。它提取时序、布线、DRC 和关键日志行，不代替签核。
 需要自行处理 AW/W 等总线信号时，使用[独立 AXI4-Lite 例程](skills/as02mc04-pcie-axi/examples/pcie_axi/README.md)。
 
+## 两种加载流程
+
+| 工程 | 按步骤查看 | 场景 |
+|---|---|---|
+| [Vivado DFX 编译与局部加载](skills/as02mc04-pcie-axi/platform/dfx-flow.md) | `python3 lab.py guide dfx-flow` | 首次实现 ADD 基线，或复用锁定静态区编译、验证并加载用户模块 |
+| [Tandem PCIe 逐级加载](skills/as02mc04-pcie-axi/examples/pcie_fft/tandem/sequence.md) | `python3 lab.py guide tandem` | 判断是否需要下载 Stage 1，核对 MCAP，发送配套 Stage 2 并验证 XDMA 回传 |
+
 ## PCIe DMA 与 1024 点 FFT
 
 [FFT 案例](skills/as02mc04-pcie-axi/examples/pcie_fft/README.md)在主机内存生成正弦波，经 XDMA H2C

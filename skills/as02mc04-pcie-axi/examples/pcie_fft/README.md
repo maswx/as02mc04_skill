@@ -67,53 +67,26 @@ make -C examples/pcie_fft bit
 
 ## Tandem PCIe 两阶段部署
 
-需要 PCIe 加载应用时选择此路径，跳过下节的单镜像下载。两种工程共享 FFT、主机程序和 256 位流格式。
-先从含 `lab.py` 的目录运行 `make -C examples/pcie_fft tandem`，结果位于 `build/tandem/`。
-使用独立空构建目录，检查 `ROUTE_PASS`、时序、布线和 DRC。构建脚本不会操作硬件。
-构建成功后将两份 bit 和本次 `SHA256SUMS` 一起保留，记录实际下载的 Stage 1 摘要、目标设备和时间。
-用 `python3 lab.py report build/tandem` 提取签核证据。
+先读[逐级加载流程](tandem/sequence.md)，或用 `python3 lab.py guide 主题` 只查当前步骤。每次从含 `lab.py` 的工作区根目录开始。
+本例的两份 bit 来自同一份布线结果。普通 Tandem PCIe 每次完整配置只发送一次 Stage 2。
+已有配套 Stage 1 等待接管时可以跳过 JTAG。改动硬件设计后需要重新生成并更新整对镜像。
+参见 [AMD PG213](https://docs.amd.com/r/en-US/pg213-pcie4-ultrascale-plus/Loading-Stage-2-Through-PCI-Express)。
 
-- **Stage 1** 包含 PCIe 硬核、GT 和 MCAP。KU3P 的 PERST# 位于 A9，构建时将对应的 Bank 86
-  和配置 Bank 65 保留给 Stage 1，省略板上 LED。为便于验证镜像，Tandem 版 BAR0 仅读出
-  固定值 `0x46465431`（FFT1），XDMA 控制区位于 BAR2。所有输入样本和频谱仍走 H2C/C2H。
-- **Stage 2** 包含应用逻辑。只有设备已运行同次构建的 Stage 1 且正在等待接管时，才单独加载
-  Stage 2。当前 skill 的 DFX golden 不提供 MCAP。普通 Tandem PCIe 也不支持任意多次在线替换 Stage 2。
-  参考 AMD [两阶段配置](https://docs.amd.com/r/en-US/pg213-pcie4-ultrascale-plus/Tandem-PCIe)和
-  [JTAG 加载条件](https://docs.amd.com/r/en-US/pg213-pcie4-ultrascale-plus/Programming-the-Device)。
-- 临时部署时先核对线缆、器件、PCI 地址和启动绑带，停止访问并安全移除目标 endpoint。
-  从工作区根目录运行下节 JTAG 脚本，将 Tcl 变量设为
-  `set BITSTREAM build/tandem/fft_tandem1.bit`。重扫后用 `lspci -vv` 和 AMD
-  [XVSEC 工具](https://github.com/Xilinx/dma_ip_drivers/tree/master/XVSEC/linux-kernel)
-  核对 MCAP VSEC、FPGA ID 和配置状态。未确认前禁止向配置空间写入。
+| 顺序 | 查询主题 | 完成条件 |
+|---|---|---|
+| 0 | [tandem-build](tandem/sequence.md#准备成对镜像) | `make -C examples/pcie_fft tandem` 通过签核，核对两份 bit 和 SHA256SUMS |
+| 1 | [stage1](tandem/sequence.md#加载-stage-1) | 需换完整镜像时，保存端点快照、移除目标、JTAG 加载 fft_tandem1.bit，检查 DONE/EOS，重扫父桥 |
+| 2 | [mcap](tandem/sequence.md#枚举与检查-mcap) | 核对本次 Stage 1 来源、实际 BDF、MCAP v1 和 Design Switch=0，应用仍隔离 |
+| 3 | [stage2](tandem/sequence.md#加载-stage-2) | XVSEC 经 PCIe 配置空间发送 fft_tandem2.bit，Design Switch=1，无错误 |
+| 4 | [xdma](tandem/sequence.md#接管与实测) | 核实 FFT1、XDMA 设备和实测回传。FFT 输入输出始终走 AXI-Stream |
+| 故障 | [tandem-fault](tandem/sequence.md#异常处理与恢复) | 保留状态，不重复投递。需要时恢复已验证的完整镜像 |
 
-### 检查配置状态
-
-原生枚举且 XVSEC 驱动已识别目标时，以下以 `13:00.0` 为例，按实际地址调整总线和功能号。
-先核对本次发布文件和目标状态。XVSEC 命令只指定总线和功能号，存在歧义时先定位设备。
-
-```bash
-(cd build/tandem && sha256sum -c SHA256SUMS)
-sudo xvsecctl -b 0x13 -F 0 -l
-sudo xvsecctl -b 0x13 -F 0 -c 1 -d
-```
-
-### 经 MCAP 加载应用
-
-文件校验仅证明本地文件一致。还要从下载记录确认目标正在运行同次构建的 Stage 1。
-核对 VSEC ID 0x0001、KU3P IDCODE、MCAP Design Switch 为 0、无 MCAP 错误或 FIFO 溢出。
-只有全部符合且设备正在等待 Stage 2 时才执行一次写入。缺少配对证据、已切换或状态异常时停止。
-
-```bash
-sudo xvsecctl -b 0x13 -F 0 -c 1 -p "$PWD/build/tandem/fft_tandem2.bit"
-```
-
-确认输出 `FPGA configuration successful`，再用上述 `-d` 命令确认 Design Switch 为 1 并且无错误。
-释放 XVSEC 的访问，核对 FFT1 和 XDMA 模块标识后再使用 XDMA 驱动。转到实板运行第 2 步，
-跳过单镜像下载。失败时保留配置状态和日志，不连续重发。
+当前 DFX golden 无 MCAP。已有 FFT 应用运行时直接验证，避免重发 Stage 2。下节第 1 步只适用于单镜像。
+本例以 JTAG 临时加载第一阶段，未写入 Flash。
 
 ## 实板运行
 
-以下第 1 步只适用于单镜像。Tandem 先按 `python3 lab.py guide tandem` 加载并核对两阶段配置，再从第 2 步开始。
+以下第 1 步只适用于单镜像。Tandem 请按 `python3 lab.py guide tandem` 选择步骤，已经接管时用 `python3 lab.py guide xdma`。
 
 1. 确认有权临时替换当前 FPGA 镜像，停止该卡所有访问，核实 PCI 地址、上游桥和 JTAG 序列号。
    完整重配置会断开 PCIe 链路并清除易失状态。按[板级流程](../pcie_axi/README.md#上板)安全移除原 endpoint。
