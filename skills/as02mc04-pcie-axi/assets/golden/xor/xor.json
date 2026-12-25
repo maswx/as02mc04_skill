@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "image_type": "partial",
+  "pr_verified": true,
+  "origin": "pr_verify",
+  "shell_id": "5235e39cf089552118136f4cf1566fe2",
+  "module_id": 1481593393,
+  "name": "xor",
+  "binary": "xor.bin",
+  "length": 1411844,
+  "sha256": "c8a8b46a77b9c79f7be45d1ad524884567e68fb042b62a36d98b4d0cec386383"
+}

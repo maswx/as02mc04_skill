@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "image_type": "partial",
+  "pr_verified": false,
+  "origin": "baseline",
+  "shell_id": "5235e39cf089552118136f4cf1566fe2",
+  "module_id": 1094992945,
+  "name": "add",
+  "binary": "add.bin",
+  "length": 1411844,
+  "sha256": "234116381d39d0ef5217731ab75a94133a0914567d8e22ed46a2a8b5cde5eb25"
+}

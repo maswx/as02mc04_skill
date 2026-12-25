@@ -1,0 +1,3 @@
+# Optional private lookup for this platform on Linux. Do not replace system pci.ids.
+10ee  Xilinx Corporation
+	a004  masw FPGA Accelerator

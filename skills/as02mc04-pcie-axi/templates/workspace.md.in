@@ -1,0 +1,24 @@
+# AS02MC04 IP 验证工作区
+
+从本目录执行。工作区已经初始化，无需再次运行 init。
+
+```bash
+python3 lab.py verify
+python3 -m unittest discover -s platform/host -p 'test_*.py'
+bash ip/sim.sh
+```
+
+已有匹配平台的板卡可直接按[免编译示例](platform/quickstart.md)加载内置 mul 并运行 `ip/check.py`。
+前两条只用 Python 3.6+ 标准库。仿真使用 XSim。修改 `ip/rtl/`、`ip/tb.sv` 和
+`ip/check.py` 后，用 Vivado 2025.2 编译用户模块。首次试用可以直接编译默认的 MUL1。
+
+```bash
+python3 lab.py build mul_v1 0x4d554c31
+```
+
+- [预编译示例、IP 适配和实机验证](platform/quickstart.md)
+- [首次加载 golden 与寄存器接口](platform/README.md)
+- [主机工具和故障恢复](platform/host/README.md)
+
+`build/dfx` 包括与板卡配套的静态检查点和启动镜像。保留这些文件。
+请为每个新版本使用不同的模块目录，切换前先停止其他板卡访问。

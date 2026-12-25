@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "image_type": "partial",
+  "pr_verified": true,
+  "origin": "pr_verify",
+  "shell_id": "5235e39cf089552118136f4cf1566fe2",
+  "module_id": 1297435697,
+  "name": "mul",
+  "binary": "mul.bin",
+  "length": 1411844,
+  "sha256": "2a90a7b24717a0cbec9162937a6c998d605b6e549a9f1bd2cdf8561e50a849f4"
+}

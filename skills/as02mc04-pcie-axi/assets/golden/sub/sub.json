@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "image_type": "partial",
+  "pr_verified": true,
+  "origin": "pr_verify",
+  "shell_id": "5235e39cf089552118136f4cf1566fe2",
+  "module_id": 1398096433,
+  "name": "sub",
+  "binary": "sub.bin",
+  "length": 1411844,
+  "sha256": "b8d636b60c2c7f1bc9f2e3b70bea7e9cfaf0c0681e373eb9f00a160fb32fbea2"
+}
