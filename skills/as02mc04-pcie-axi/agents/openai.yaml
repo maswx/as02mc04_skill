@@ -1,4 +1,4 @@
 interface:
-  display_name: "AS02MC04 FPGA IP 验证"
-  short_description: "复用内置 golden 平台，独立编译并通过 PCIe 加载、验证 FPGA 用户 IP"
-  default_prompt: "使用 $as02mc04-pcie-axi 为当前项目建立独立的 IP 验证工作区，复用 golden 平台，完成接口适配、仿真和局部编译。"
+  display_name: "AS02MC04 FPGA 开发与验证"
+  short_description: "按数据通路选择 DFX、AXI4-Lite 或 XDMA 流工程，完成仿真、实现与实板验证"
+  default_prompt: "使用 $as02mc04-pcie-axi，根据当前 IP 的接口选择工程，复用已有工作区，完成仿真、编译和签核检查。"

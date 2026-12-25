@@ -1,24 +1,28 @@
-# AS02MC04 IP 验证工作区
+# AS02MC04 FPGA 开发工作区
 
-从本目录执行。工作区已经初始化，无需再次运行 init。
+本目录已经初始化。以下命令均从此处执行。先用 `python3 lab.py guide` 列出可查询的主题。
+[完整开发流程](platform/development.md)涵盖接口、仿真、实现、签核、部署与故障定位。
 
 ```bash
 python3 lab.py verify
-python3 -m unittest discover -s platform/host -p 'test_*.py'
-bash ip/sim.sh
+python3 lab.py guide plan
+python3 -m unittest discover -s platform/host
 ```
 
-已有匹配平台的板卡可直接按[免编译示例](platform/quickstart.md)加载内置 mul 并运行 `ip/check.py`。
-前两条只用 Python 3.6+ 标准库。仿真使用 XSim。修改 `ip/rtl/`、`ip/tb.sv` 和
-`ip/check.py` 后，用 Vivado 2025.2 编译用户模块。首次试用可以直接编译默认的 MUL1。
+## 选择工程
 
-```bash
-python3 lab.py build mul_v1 0x4d554c31
-```
+- [DFX 用户 IP](platform/quickstart.md)使用 `ip/rtl/`、`ip/tb.sv` 和 `ip/check.py`。保留 `build/dfx/` 的原始平台文件。默认 MUL1 模板可运行下列命令，每次编译选新名字。
 
-- [预编译示例、IP 适配和实机验证](platform/quickstart.md)
-- [首次加载 golden 与寄存器接口](platform/README.md)
-- [主机工具和故障恢复](platform/host/README.md)
+  ```bash
+  bash ip/sim.sh
+  python3 lab.py build mul_v1 0x4d554c31
+  python3 lab.py report build/dfx/mul_v1
+  ```
 
-`build/dfx` 包括与板卡配套的静态检查点和启动镜像。保留这些文件。
-请为每个新版本使用不同的模块目录，切换前先停止其他板卡访问。
+- [原生 AXI4-Lite 示例](examples/pcie_axi/README.md)使用独立完整镜像。运行 `make -C examples/pcie_axi sim host` 验证从设备并构建 C 工具。
+- [XDMA 流与 FFT](examples/pcie_fft/README.md)支持单镜像和 Tandem。运行 `make -C examples/pcie_fft test replay` 后打开 `build/fft_replay/index.html` 查看仿真回放。实板演示按 `python3 lab.py guide live` 操作。
+
+## 上板前
+
+查询 `python3 lab.py guide signoff` 和 `python3 lab.py guide deploy`。报告摘要只供定位。
+核对实际设备和匹配镜像，停止其他访问。预编译平台见[首次加载与接口](platform/README.md)，故障恢复见[主机工具](platform/host/README.md)。

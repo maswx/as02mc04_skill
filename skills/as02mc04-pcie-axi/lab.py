@@ -14,6 +14,7 @@ sys.path[:0] = [str(ROOT / 'platform'), str(ROOT / 'platform/host')]
 import build
 import dfx
 import golden
+import guide
 import swap_test
 
 BUNDLE = ROOT / 'assets/golden'
@@ -81,6 +82,10 @@ def module_name(value):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='action')
+    docs = commands.add_parser('guide', help='list topics or print one workflow section offline')
+    docs.add_argument('topic', nargs='?', choices=sorted(guide.TOPICS))
+    evidence = commands.add_parser('report', help='summarize a Vivado report directory offline, without signoff')
+    evidence.add_argument('directory', type=Path)
     commands.add_parser('verify', help='offline integrity check of golden, checkpoints and examples')
     setup = commands.add_parser('init', help='create a standalone project in a new directory')
     setup.add_argument('directory', type=Path)
@@ -100,6 +105,11 @@ def main():
     args = parser.parse_args()
     if not args.action:
         parser.error('choose a command')
+    if args.action == 'guide':
+        print(guide.guide(args.topic))
+        return
+    if args.action == 'report':
+        return guide.report(args.directory)
     if args.action == 'init':
         return init(args.directory)
     root = BUNDLE if BUNDLE.is_dir() else WORK

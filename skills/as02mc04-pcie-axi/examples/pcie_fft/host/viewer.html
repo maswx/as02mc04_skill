@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AS02MC04 · FFT 信号观测台</title>
+<style>
+:root { color-scheme: dark; --bg: #0a101b; --card: #121d2e; --line: #26364c; --muted: #91a4bd; --ink: #ecf3ff; --mint: #66e2c4; --blue: #77a9ff }
+* { box-sizing: border-box }
+body { margin: 0; background: radial-gradient(ellipse at 90% 0,#16304a 0,transparent 48%),var(--bg); color: var(--ink); font: 15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif }
+main { max-width: 1240px; margin: auto; padding: 26px 28px }
+.eyebrow { color: var(--mint); letter-spacing: .17em; font-size: 12px; font-weight: 700 }
+header { display: flex; align-items: center; justify-content: space-between; gap: 22px; margin: 4px 0 18px }
+h1 { font-size: clamp(27px,4vw,38px); letter-spacing: -.04em; margin: 0 0 5px }
+p { margin: 0; color: var(--muted) }
+.badge { border: 1px solid #3b756b; background: #163b34; color: #91f5d8; border-radius: 99px; padding: 7px 13px; white-space: nowrap; font-size: 13px }
+.badge.fail { background: #442936; border-color: #915469; color: #ffb5c3 }
+.source { padding: 12px 20px; background: #152438; border: 1px solid #2a425d; border-radius: 14px; display: flex; gap: 13px; align-items: flex-start; margin-bottom: 22px }
+.source-icon { font-size: 23px; color: var(--blue) }
+.source strong { display: block }
+.source p { font-size: 13px }
+.metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 24px }
+.metric { background: linear-gradient(135deg,#18263b,#121d2e); border: 1px solid var(--line); border-radius: 14px; padding: 14px 20px }
+.label { color: var(--muted); font-size: 12px }
+.value { font-size: 29px; font-weight: 650; letter-spacing: -.04em; line-height: 1.5 }
+.unit { font-size: 13px; font-weight: 400; color: var(--muted); letter-spacing: 0; margin-left: 6px }
+.detail { font-size: 12px; color: var(--muted) }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 17px; padding: 22px 24px; margin-bottom: 20px }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 12px }
+h2 { font-size: 17px; margin: 0 }
+.subtitle { font-size: 12px; color: var(--muted); margin-top: 2px }
+.legend { color: var(--muted); font-size: 12px; white-space: nowrap }
+.dot { display: inline-block; width: 7px; height: 7px; background: var(--mint); border-radius: 50%; margin-right: 7px }
+.chart { position: relative; width: 100%; height: 250px; touch-action: pan-y }
+canvas { display: block; width: 100%; height: 100%; outline: none }
+canvas:focus-visible { outline: 2px solid var(--mint); border-radius: 5px }
+.readout { font: 12px/1.6 ui-monospace,monospace; color: var(--muted); min-height: 22px; margin: 8px 0 0 }
+.controls { display: flex; border: 1px solid #344861; border-radius: 8px; overflow: hidden; flex-shrink: 0 }
+form { display: flex; align-items: end; flex-wrap: wrap; gap: 14px; margin-bottom: 16px }
+form[hidden] { display: none }
+label { display: grid; gap: 5px; flex: 1 1 160px; color: var(--muted); font-size: 13px }
+input { background: #101b2b; border: 1px solid #3d536f; color: var(--ink); padding: 8px 12px; font: 16px/1.4 system-ui; border-radius: 8px; min-width: 0; width: 100% }
+input:focus { outline: 2px solid var(--blue) }
+form button { background: var(--mint); color: var(--bg); font-weight: 700; font-size: 14px; border-radius: 8px; height: 41px; padding: 0 24px }
+form button:disabled { opacity: .5 }
+form button#live { background: #254066; color: #e5f1ff; min-width: 106px }
+form button#live[aria-pressed="true"] { color: var(--mint); border: 1px solid var(--mint) }
+form .sweep { display: flex; align-items: center; flex: 0 0 auto; height: 41px }
+.sweep input { width: 17px; height: 17px; accent-color: var(--mint) }
+input[readonly] { color: var(--blue) }
+#liveInfo { flex-basis: 100%; color: var(--mint); font: 13px/1.5 ui-monospace, monospace }
+
+nav { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 13px; margin: 0 0 18px }
+nav a { border: 1px solid var(--line); padding: 5px 12px; border-radius: 7px; color: var(--ink); text-decoration: none }
+nav a:hover { border-color: var(--blue) }
+nav a[aria-current] { background: var(--mint); color: var(--bg); font-weight: 650 }
+button { border: 0; background: transparent; color: var(--muted); padding: 7px 12px; cursor: pointer; font: inherit; font-size: 12px }
+button[aria-pressed="true"] { color: #101c2b; background: var(--mint); font-weight: 650 }
+button:focus-visible { outline: 2px solid white; outline-offset: -3px }
+.foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); padding: 0 3px }
+.note { font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; margin-top: 8px }
+#error { display: none; color: #ffb5c3; padding: 24px; border: 1px solid #915469; border-radius: 14px; margin-bottom: 20px }
+@media(max-width:800px) {
+main { padding: 25px 15px }
+.metrics { grid-template-columns: repeat(2,1fr); gap: 10px }
+.metric { padding: 13px 15px }
+.value { font-size: clamp(18px, 5.8vw, 25px); overflow-wrap: anywhere }
+.panel { padding: 17px 12px }
+.panel-head { align-items: flex-start }
+.legend { display: none }
+.chart { height: 230px }
+header { align-items: flex-start; flex-direction: column; gap: 12px }
+.source { padding: 14px }
+.foot { display: block }
+.foot span { display: block; margin-bottom: 5px }
+}
+</style>
+</head>
+<body><main>
+<div class="eyebrow">AS02MC04 / SIGNAL LAB</div>
+<header><div><h1>FFT 信号观测台</h1><p>1024 点 FFT · 单通道 · 16 位定点输入</p></div><span class="badge" id="status">正在读取结果</span></header>
+<div id="error" role="alert"></div>
+<div class="source"><span class="source-icon" aria-hidden="true">◈</span><div><strong id="sourceName">数据来源</strong><p id="sourceDetail"></p></div></div>
+<form hidden method="post" action="/run" id="run">
+  <label>正弦频率（Hz） · 1 – 511999
+    <input name="tone" id="tone" type="number" min="1" max="511999" step="any" required>
+  </label>
+  <label>峰值幅度（FS） · 0 – 1
+    <input name="amplitude" id="amplitude" type="number" min="0" max="1" step="any" required>
+  </label>
+  <label class="sweep"><input type="checkbox" id="sweep">自动扫频</label>
+  <button id="live" type="button" aria-pressed="false">开始实时</button>
+  <button id="measure" type="submit">单次采集</button>
+  <span id="liveInfo">实时模式支持直接修改输入。自动扫频范围为 12 – 482 kHz。</span>
+</form>
+<section class="metrics" aria-label="关键结果">
+<div class="metric"><div class="label">峰值频率</div><div class="value"><span id="peakHz">—</span><span class="unit">kHz</span></div><div class="detail" id="peakBin">频点 —</div></div>
+<div class="metric"><div class="label">峰值幅度</div><div class="value"><span id="peakAmp">—</span><span class="unit">FS</span></div><div class="detail" id="peakDb">— dBFS</div></div>
+<div class="metric"><div class="label">采样率</div><div class="value"><span id="sampleRate">—</span><span class="unit">MS/s</span></div><div class="detail" id="resolution">频率分辨率 —</div></div>
+<div class="metric"><div class="label">最大复数误差</div><div class="value" id="maxError">—</div><div class="detail"><span id="limit"></span></div></div>
+
+</section>
+<section class="panel">
+  <div class="panel-head"><div><h2>单边幅度谱</h2><div class="subtitle">0 至 Nyquist · 矩形窗 · 自然频点顺序</div></div><div class="controls" aria-label="频谱纵轴"><button id="linear" aria-pressed="false">线性 FS</button><button id="db" aria-pressed="true">dBFS</button></div></div>
+  <div class="chart"><canvas id="spectrum" tabindex="0" role="img" aria-label="单边幅度频谱，可使用左右方向键检查频点"></canvas></div>
+  <div class="readout" id="spectrumReadout" aria-live="polite">移动指针或使用左右方向键，检查频点。</div>
+  <p class="note">幅度 = |FFT[k]| / (N × 32768)，内部频点乘 2。DC 与 Nyquist 不倍增。0 dBFS 对应幅度为 1 FS 的正弦。显示下限 −120 dBFS。</p>
+</section>
+<section class="panel">
+  <div class="panel-head"><div><h2>时域波形</h2><div class="subtitle" id="waveSubtitle"></div></div><div class="legend"><i class="dot"></i>实数输入 · int16</div></div>
+  <div class="chart"><canvas id="wave" tabindex="0" role="img" aria-label="时域输入波形，可使用左右方向键检查采样点"></canvas></div>
+  <div class="readout" id="waveReadout" aria-live="polite">移动指针或使用左右方向键，检查采样值。</div>
+</section>
+<footer class="foot"><span id="captureInfo"></span><span>AS02MC04 · XCKU3P</span></footer>
+</main>
+<script>
+"use strict";
+
+const data = __FFT_JSON__;
+(() => {
+  const $ = id => document.getElementById(id),
+    N = 1024;
+  try {
+    const db = a => a > 0 ? 20 * Math.log10(a) : -Infinity,
+      dbText = a => a > 0 ? db(a).toFixed(2) : '−∞';
+    let amp, peak, df;
+    function update() {
+      if (!data || !['xdma', 'xsim', 'reference'].includes(data.source) ||
+          !Number.isFinite(data.fs) || data.fs <= 0 ||
+          !Array.isArray(data.samples) || data.samples.length !== N || !data.samples.every(Number.isFinite) ||
+          !Array.isArray(data.bins) || data.bins.length !== N ||
+          !data.bins.every(b => Array.isArray(b) && b.length === 2 && b.every(Number.isFinite)) ||
+          !Number.isFinite(data.max_error) || typeof data.passed !== 'boolean') {
+        throw Error('结果数据不完整或格式无效，无法显示 FFT。');
+      }
+      const sources = {
+        xdma: ['FPGA 硬件实测', '数据经 PCIe / XDMA 从 AS02MC04 板卡读取，频谱来自 FPGA FFT 运算。'],
+        xsim: ['RTL 仿真结果', '数据来自 RTL 仿真，用于检查硬件逻辑。此报告不代表板卡实测。'],
+        reference: ['CPU 参考预览', '频谱由 CPU 参考计算生成，用于预览输入信号。此报告不代表 FPGA 或 RTL 验证。']
+      };
+      $('sourceName').textContent = sources[data.source][0];
+      $('sourceDetail').textContent = sources[data.source][1];
+      if (data.bdf) $('sourceName').textContent += ' · ' + data.bdf + ' · XDMA H2C0 / C2H0';
+      if (data.captured) $('sourceDetail').textContent += ' 采集时间 ' + data.captured;
+      $('status').textContent = data.source === 'reference' ? '仅预览' :
+        (data.passed ? '1024 个频点比对通过' : '频点比对未通过');
+      $('status').classList.toggle('fail', !data.passed);
+      amp = data.bins.slice(0, N / 2 + 1).map((b, k) => Math.hypot(...b) / N / 32768 * (k === 0 || k === N / 2 ? 1 : 2));
+      peak = amp.reduce((p, a, k) => a > amp[p] ? k : p, 0);
+      df = data.fs / N;
+      $('peakHz').textContent = (peak * df / 1000).toFixed(3);
+      $('peakBin').textContent = `频点 ${peak} / ${N / 2}`;
+      $('peakAmp').textContent = amp[peak].toFixed(4);
+      $('peakDb').textContent = dbText(amp[peak]) + ' dBFS';
+      $('sampleRate').textContent = (data.fs / 1e6).toFixed(3);
+      $('resolution').textContent = `频率分辨率 ${df.toLocaleString('zh-CN')} Hz`;
+      $('maxError').textContent = data.max_error.toLocaleString('zh-CN', {
+        maximumFractionDigits: 4
+      });
+      $('limit').textContent = `允许误差 ≤ ${data.tolerance} · 未归一化`;
+      $('waveSubtitle').textContent = `${N.toLocaleString()} 点采样 · ${(N / data.fs * 1000).toFixed(3)} ms 记录`;
+      $('captureInfo').textContent = `${N} 点 FFT · 输入频率 ${Number.isFinite(data.tone) ? (data.tone / 1000).toFixed(3) + ' kHz' : '未指定'}`;
+    }
+    update();
+    let mode = 'db';
+    const graphs = [{
+      id: 'wave',
+      selected: null
+    }, {
+      id: 'spectrum',
+      selected: null
+    }];
+    function draw(g) {
+      const c = $(g.id),
+        rect = c.getBoundingClientRect(),
+        w = rect.width,
+        h = rect.height,
+        dpr = window.devicePixelRatio || 1;
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(h * dpr);
+      const ctx = c.getContext('2d');
+      ctx.scale(dpr, dpr);
+      const wave = g.id === 'wave',
+        L = wave ? 58 : 55,
+        R = 16,
+        T = 22,
+        B = 35,
+        pw = w - L - R,
+        ph = h - T - B,
+        maxX = wave ? N - 1 : N / 2;
+      let lo, hi;
+      if (wave) {
+        lo = -32768;
+        hi = 32768;
+      } else if (mode === 'db') {
+        lo = -120;
+        hi = Math.max(0, Math.ceil(db(amp[peak]) / 20) * 20);
+      } else {
+        lo = 0;
+        hi = Math.max(1, Math.ceil(amp[peak] * 5) / 5);
+      }
+      const x = k => L + k / maxX * pw,
+        y = v => T + (hi - Math.max(lo, Math.min(hi, v))) / (hi - lo) * ph;
+      g.geometry = { L, pw, maxX };
+      ctx.font = '11px system-ui';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const v = lo + (hi - lo) * i / 4,
+          yy = y(v);
+        ctx.strokeStyle = '#26364c';
+        ctx.beginPath();
+        ctx.moveTo(L, yy);
+        ctx.lineTo(w - R, yy);
+        ctx.stroke();
+        ctx.fillStyle = '#91a4bd';
+        ctx.textAlign = 'right';
+        ctx.fillText(wave ? Math.round(v).toLocaleString() : mode === 'db' ? v.toFixed(0) : v.toFixed(2), L - 9, yy + 4);
+      }
+      for (let i = 0; i <= 4; i++) {
+        const k = maxX * i / 4,
+          xx = x(k);
+        ctx.fillStyle = '#91a4bd';
+        ctx.textAlign = i === 0 ? 'left' : i === 4 ? 'right' : 'center';
+        ctx.fillText(wave ? (k / data.fs * 1000).toFixed(2) : Number((k * df / 1000).toPrecision(4)).toString(), xx, h - 12);
+      }
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#91a4bd';
+      ctx.fillText(wave ? 'int16' : mode === 'db' ? 'dBFS' : 'FS', L, 12);
+      ctx.textAlign = 'right';
+      ctx.fillText(wave ? '时间 / ms' : '频率 / kHz', w - R, 12);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(L, T, pw, ph);
+      ctx.clip();
+      const values = wave ? data.samples : amp.map(a => mode === 'db' ? Math.max(-120, db(a)) : a);
+      ctx.beginPath();
+      values.forEach((v, k) => k ? ctx.lineTo(x(k), y(v)) : ctx.moveTo(x(k), y(v)));
+      ctx.strokeStyle = wave ? '#66e2c4' : '#77a9ff';
+      ctx.lineWidth = wave ? 1.4 : 1.7;
+      ctx.stroke();
+      if (!wave) {
+        ctx.beginPath();
+        ctx.moveTo(x(peak), T);
+        ctx.lineTo(x(peak), T + ph);
+        ctx.setLineDash([3, 5]);
+        ctx.strokeStyle = '#77a9ff66';
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      if (g.selected !== null) {
+        const k = g.selected,
+          xx = x(k),
+          yy = y(values[k]);
+        ctx.strokeStyle = '#bdcde077';
+        ctx.beginPath();
+        ctx.moveTo(xx, T);
+        ctx.lineTo(xx, T + ph);
+        ctx.stroke();
+        ctx.fillStyle = wave ? '#66e2c4' : '#77a9ff';
+        ctx.beginPath();
+        ctx.arc(xx, yy, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    function inspect(g, k) {
+      g.selected = k;
+      $(g.id + 'Readout').textContent = g.id === 'wave' ? `采样 ${k} · ${(k / data.fs * 1e6).toFixed(2)} µs · ${data.samples[k]} int16 · ${(data.samples[k] / 32768).toFixed(5)} FS` : `频点 ${k} · ${(k * df).toLocaleString('zh-CN')} Hz · ${amp[k].toFixed(6)} FS · ${dbText(amp[k])} dBFS · Re ${data.bins[k][0]} · Im ${data.bins[k][1]}`;
+      draw(g);
+    }
+    graphs.forEach(g => {
+      const c = $(g.id);
+      function point(e) {
+        if (e.type === 'pointerdown') c.focus();
+        const { L, pw, maxX } = g.geometry;
+        const position = (e.clientX - c.getBoundingClientRect().left - L) / pw;
+        inspect(g, Math.round(Math.max(0, Math.min(1, position)) * maxX));
+      }
+      c.addEventListener('pointermove', point);
+      c.addEventListener('pointerdown', point);
+      c.addEventListener('keydown', e => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+        e.preventDefault();
+        const max = g.id === 'wave' ? N - 1 : N / 2;
+        inspect(g, e.key === 'Home' ? 0 : e.key === 'End' ? max : Math.max(0, Math.min(max, (g.selected ?? 0) + (e.key === 'ArrowRight' ? 1 : -1))));
+      });
+    });
+    ['linear', 'db'].forEach(id => $(id).addEventListener('click', () => {
+      mode = id;
+      ['linear', 'db'].forEach(b => $(b).setAttribute('aria-pressed', String(b === id)));
+      draw(graphs[1]);
+    }));
+    const observer = new ResizeObserver(() => graphs.forEach(draw));
+    graphs.forEach(g => observer.observe($(g.id).parentElement));
+    graphs.forEach(draw);
+    inspect(graphs[1], peak);
+    if (!$('run').hidden) {
+      const form = $('run');
+      const tone = $('tone'), amplitude = $('amplitude');
+      const sweep = $('sweep'), live = $('live'), info = $('liveInfo');
+      tone.value = data.tone;
+      amplitude.value = data.amplitude;
+      let running = false, pending = false, count = 0, fps = 0, start, last, timer;
+      let follow = true;
+      $('spectrum').addEventListener('pointerdown', () => { follow = false; });
+      $('spectrum').addEventListener('keydown', () => { follow = false; });
+      $('spectrum').addEventListener('pointerleave', () => { follow = true; });
+      function stop(message) {
+        running = false;
+        clearTimeout(timer);
+        live.textContent = '开始实时';
+        live.setAttribute('aria-pressed', 'false');
+        $('measure').disabled = false;
+        info.textContent = message;
+        tone.readOnly = false;
+      }
+      function syncSweep() {
+        tone.readOnly = running && sweep.checked;
+        start = performance.now();
+      }
+      sweep.addEventListener('change', syncSweep);
+      async function tick() {
+        if (!running || pending) return;
+        const now = performance.now();
+        if (sweep.checked) {
+          // Step through coherent bins. Only the input frequency is swept.
+          const phase = (now - start) % 12000 / 6000;
+          tone.value = 1000 * Math.round(12 + 470 * (1 - Math.abs(phase - 1)));
+        }
+        if (!form.checkValidity()) {
+          info.textContent = '等待有效的频率和幅度';
+          timer = setTimeout(tick, 150);
+          return;
+        }
+        pending = true;
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 12000);
+        try {
+          const response = await fetch('/frame', {
+            method: 'POST', body: new URLSearchParams(new FormData(form)),
+            signal: controller.signal, cache: 'no-store'
+          });
+          if (!response.ok) throw Error('采集失败 · HTTP ' + response.status);
+          const frame = await response.json();
+          if (!running) return;
+          if (frame.source !== 'xdma' || frame.bdf !== data.bdf || !frame.passed ||
+              !Number.isInteger(frame.sequence) || frame.sequence <= last) {
+            throw Error('回传帧或参考比对异常');
+          }
+          Object.assign(data, frame);
+          update();
+          if (graphs[0].selected === null) draw(graphs[0]);
+          else inspect(graphs[0], graphs[0].selected);
+          inspect(graphs[1], follow ? peak : graphs[1].selected);
+          const done = performance.now();
+          if (count > 0) fps = fps * 0.8 + 200 / (done - previous);
+          previous = done;
+          count++;
+          last = frame.sequence;
+          info.textContent = '实测帧 ' + last + ' · ' + fps.toFixed(1) + ' 帧/秒 · ' +
+            (data.tone / 1000).toFixed(3) + ' kHz · ' + data.amplitude + ' FS';
+        } catch (error) {
+          stop('已停止 · ' + error.message + '，保留上一帧');
+        } finally {
+          clearTimeout(timeout);
+          pending = false;
+          if (running) timer = setTimeout(tick, Math.max(0, 80 - (performance.now() - now)));
+        }
+      }
+      let previous;
+      function toggle() {
+        if (running) return stop('已暂停 · 保留最后一次测量');
+        if (pending || !form.reportValidity()) return;
+        count = fps = last = 0;
+        running = true;
+        live.textContent = '暂停';
+        live.setAttribute('aria-pressed', 'true');
+        $('measure').disabled = true;
+        info.textContent = '正在等待 FPGA 回传…';
+        syncSweep();
+        tick();
+      }
+      live.addEventListener('click', toggle);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && running) stop('页面已隐藏，采集暂停');
+      });
+      form.addEventListener('submit', e => {
+        if (running) return e.preventDefault();
+        $('measure').disabled = true;
+        $('measure').textContent = '正在采集…';
+      });
+      window.addEventListener('pageshow', () => {
+        $('measure').disabled = running;
+        $('measure').textContent = '单次采集';
+      });
+      if (location.pathname === '/live') {
+        sweep.checked = true;
+        toggle();
+      }
+    }
+
+  } catch (e) {
+    $('error').style.display = 'block';
+    $('error').textContent = e.message;
+    $('status').textContent = '数据无法读取';
+    $('status').classList.add('fail');
+  }
+})();
+</script></body></html>

@@ -7,6 +7,7 @@ if {[get_property STATUS [get_runs impl_1]] ne "write_bitstream Complete!"} {
 }
 open_run impl_1
 report_timing_summary -report_unconstrained -file $reports/timing_summary.rpt
+report_route_status -file $reports/route.rpt
 report_drc -file $reports/drc.rpt
 report_utilization -file $reports/utilization.rpt
 set setup [get_property SLACK [get_timing_paths -delay_type max -max_paths 1]]

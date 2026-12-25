@@ -45,7 +45,9 @@ sudo python3 lab.py status "${dev[@]}"
 `busy`、`error` 为 false 时可进行下一步。刚上电时 `done` 可为 false。
 平台 ID 不匹配时停止加载并找到匹配的完整镜像和静态检查点。
 
-开始切换前停止其他访问。以下命令会重置用户区，要求当前为 ADD，成功后回到 ADD。
+## 预编译演示与恢复
+
+沿用上一节核验后的 Bash 数组 `dev`。开始切换前停止其他访问。以下命令会重置用户区，要求当前为 ADD，成功后回到 ADD。
 运行期间保持原 PCIe 映射，检查链路、字数、模块 ID 和算术结果。
 
 ```bash
@@ -87,7 +89,7 @@ python3 lab.py build mul_v1 0x4d554c31
 bash ip/sim.sh build/dfx/mul_v1/user_funcsim.v
 ```
 
-查看 `build/dfx/mul_v1/` 下的 `module.log`、`timing.rpt`、`route.rpt` 和 `drc.rpt`。
+先运行 `python3 lab.py report build/dfx/mul_v1`，再按需查看该目录下的 `module.log`、`timing.rpt`、`route.rpt` 和 `drc.rpt`。
 检查 `ROUTE_PASS`、`PR_VERIFY_PASS`、`IMAGE_PASS` 和最终清单。检查点复用会跳过 XDMA
 综合及静态区重新布局。重复编译使用 `mul_v2` 等新目录名，保留可用版本。
 
@@ -109,7 +111,7 @@ bash ip/sim.sh build/dfx/mul_v1/user_funcsim.v
 
 ## 4. 加载、检查和恢复
 
-在已确认的目标上运行。下面的命令对应未修改的乘法器模板。使用自定义 IP 时替换名称和测试程序。
+先按第 2 节确认平台和空闲状态，沿用同一 Bash 会话的 `dev`。下面的命令对应未修改的乘法器模板。使用自定义 IP 时替换名称和测试程序。
 若编译机与上板机分开，在上板机初始化同版工作区，再复制同目录的 `模块名.json` 和
 `模块名.bin` 到对应的 `build/dfx/模块名/`，同步受信任的自检脚本。只加载可信的构建输出。
 

@@ -1,6 +1,6 @@
 # AS02MC04 FPGA IP 验证平台
 
-在 XCKU3P 上保留 PCIe、XDMA 和 ICAPE3，只编译并在线替换用户逻辑。
+在 XCKU3P 上开发寄存器 IP 或高速数据流应用。DFX 路径复用已布线的 PCIe、XDMA 和 ICAPE3，只编译并在线替换用户逻辑。
 [Codex skill](skills/as02mc04-pcie-axi/SKILL.md) 已包含 golden、静态检查点、用户模块、主机工具和示例。
 可以复制整个 `skills/as02mc04-pcie-axi` 目录单独使用，无需额外下载硬件包。
 
@@ -33,6 +33,38 @@ bash ip/sim.sh
 python3 lab.py build mul_v1 0x4d554c31
 ```
 
+## 按需查看开发流程
+
+[FPGA 开发流程](skills/as02mc04-pcie-axi/platform/development.md)说明怎样选工程、设计接口与约束、准备测试向量、仿真、综合、布局布线、签核、上板和定位故障。
+在工作区按主题查看当前步骤，两个查询命令均可离线使用。
+
+```bash
+python3 lab.py guide
+python3 lab.py guide rtl
+python3 lab.py guide signoff
+python3 lab.py report build/dfx/mul_v1
+```
+
+`report` 指向本次实现报告所在目录。它提取时序、布线、DRC 和关键日志行，不代替签核。
+需要自行处理 AW/W 等总线信号时，使用[独立 AXI4-Lite 例程](skills/as02mc04-pcie-axi/examples/pcie_axi/README.md)。
+
+## PCIe DMA 与 1024 点 FFT
+
+[FFT 案例](skills/as02mc04-pcie-axi/examples/pcie_fft/README.md)在主机内存生成正弦波，经 XDMA H2C
+送到板上 AXI-Stream FFT，再由 C2H 回传复数频谱。主机逐点校验并生成离线交互界面。
+上板支持独立完整镜像或 Tandem PCIe 两阶段配置，使用 Linux XDMA 驱动，现有 DFX golden 保持不变。
+按[局域网演示步骤](skills/as02mc04-pcie-axi/examples/pcie_fft/README.md#局域网演示)启动服务后，
+打开 `/live` 自动扫频，关闭扫频可手动调节频率和幅度。每帧频谱来自 FPGA 回传的复数数据。
+
+从仓库根目录回放随附的 XSim 结果，只需 Python 3.6+ 和 Make。
+
+```bash
+make -C skills/as02mc04-pcie-axi/examples/pcie_fft replay
+```
+
+打开输出的 `file://` 地址查看 37 kHz 主峰、波形和频谱。进入初始化后的工作区时，使用
+`make -C examples/pcie_fft replay`。将 `replay` 换为 `sim` 可调用 Vivado 重新仿真。
+
 ## 使用 Codex
 
 将 `skills/as02mc04-pcie-axi` 完整复制到 Codex 的技能目录，或让 Codex 读取仓库内的
@@ -45,7 +77,7 @@ python3 lab.py build mul_v1 0x4d554c31
 
 - [实板记录](skills/as02mc04-pcie-axi/platform/golden-validation.md)列出平台版本、时序和验证边界。
 - [产品信息与 Flash](skills/as02mc04-pcie-axi/platform/golden.md)说明 masw VPD、备份、烧录和重载。
-  产品序列号为示例值。未启用 Tandem PCIe，也未验证冷启动时 BIOS 的枚举时序。
+  产品序列号为示例值。随包 DFX golden 未启用 Tandem PCIe，冷启动 BIOS 枚举时序未验证。FFT 的两阶段实现见[独立实板记录](skills/as02mc04-pcie-axi/examples/pcie_fft/README.md#tandem-pcie-实板验证)。
 - [构建文件清单](skills/as02mc04-pcie-axi/assets/golden/SHA256SUMS)用于检查内置文件。
   Vivado DCP 原件包含构建路径和主机名，复用无需访问原路径。包内没有原板 Flash 备份或 JTAG 日志。
 - 保留[项目许可证](skills/as02mc04-pcie-axi/LICENSE)和[板卡文件许可证](skills/as02mc04-pcie-axi/as02mc04/1.0/LICENSE)。

@@ -42,7 +42,7 @@ RAM 不复位，使用前先写；并发读写同一 RAM 地址的数据结果�
 
 ## 构建
 
-以下命令均以含有 `SKILL.md` 的 `as02mc04-pcie-axi/` 目录为起点。
+以下命令均从含有 `lab.py` 的工作区根目录执行。
 需要 Vivado 2025.2、Kintex UltraScale+ 器件支持和 XDMA 4.2。仿真使用 XSim、Python 3.6+
 和 GNU Make，主机工具使用 Linux x86 上的 C11 编译器。
 
@@ -64,7 +64,7 @@ source examples/pcie_axi/check_implementation.tcl
 ```
 
 耗时调用返回 running 时，用 `vivado_status` 等待结束，再发送下一条 Tcl。
-检查脚本应输出 `IMPLEMENTATION_PASS`，完整时序、DRC 和资源报告保存在 `build/reports`。
+检查脚本应输出 `IMPLEMENTATION_PASS`，完整时序、布线、DRC 和资源报告保存在 `build/reports`。
 输出工程为 `build/pcie_axi/pcie_axi.xpr`，bitstream 为
 `build/pcie_axi/pcie_axi.runs/impl_1/pcie_axi_top.bit`。
 现存同名工程需先关闭并保留/移走构建目录，脚本不会覆盖。
@@ -72,7 +72,7 @@ source examples/pcie_axi/check_implementation.tcl
 
 ## 仿真与主机工具
 
-在包含 `SKILL.md` 的目录执行以下命令。
+在包含 `lab.py` 的目录执行以下命令。
 
 ```sh
 make -C examples/pcie_axi sim
@@ -161,7 +161,8 @@ FT232H 的 `ftdi_sio` 绑定会阻止 Vivado 独占 JTAG；需要给当前用户
 保留 XDMA、参考时钟缓冲、PERST# 和板级 PCIe 约束，将 `user_axi` 替换为自己的
 AXI4-Lite 从设备，或在中间加入 AXI Interconnect/SmartConnect 分配多个地址段。
 所有用户逻辑使用 XDMA 输出的 `axi_aclk` 和 `axi_aresetn`；跨域外设需额外 CDC。
-若需要 AXI4 burst 或 DMA 大块传输，应更改 XDMA 接口配置并补充独立验证。
+需要 DMA 数据流时，参考[独立的 AXI-Stream FFT 工程](../pcie_fft/README.md)。
+若需要 AXI4 内存映射突发访问，应更改 XDMA 接口配置并补充独立验证。
 
 参考 AMD [PG195 AXI4-Lite Master](https://docs.amd.com/r/4.1-English/pg195-pcie-dma/AXI4-Lite-Master)
 及 [PCIe BAR 配置](https://docs.amd.com/r/4.1-English/pg195-pcie-dma/PCIe-BARs-Tab)。
