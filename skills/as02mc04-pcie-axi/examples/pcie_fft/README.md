@@ -77,7 +77,7 @@ make -C examples/pcie_fft bit
 | 0 | [tandem-build](tandem/sequence.md#准备成对镜像) | `make -C examples/pcie_fft tandem` 通过签核，核对两份 bit 和 SHA256SUMS |
 | 1 | [stage1](tandem/sequence.md#加载-stage-1) | 需换完整镜像时，保存端点快照、移除目标、JTAG 加载 fft_tandem1.bit，检查 DONE/EOS，重扫父桥 |
 | 2 | [mcap](tandem/sequence.md#枚举与检查-mcap) | 核对本次 Stage 1 来源、实际 BDF、MCAP v1 和 Design Switch=0，应用仍隔离 |
-| 3 | [stage2](tandem/sequence.md#加载-stage-2) | XVSEC 经 PCIe 配置空间发送 fft_tandem2.bit，Design Switch=1，无错误 |
+| 3 | [fft-stage2](tandem/sequence.md#加载-fft-stage-2) | XVSEC 经 PCIe 配置空间发送 fft_tandem2.bit，Design Switch=1，无错误 |
 | 4 | [xdma](tandem/sequence.md#接管与实测) | 核实 FFT1、XDMA 设备和实测回传。FFT 输入输出始终走 AXI-Stream |
 | 故障 | [tandem-fault](tandem/sequence.md#异常处理与恢复) | 保留状态，不重复投递。需要时恢复已验证的完整镜像 |
 

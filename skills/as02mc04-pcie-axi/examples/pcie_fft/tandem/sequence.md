@@ -16,7 +16,7 @@
 | 已知状态 | 从哪里开始 |
 |---|---|
 | 新设计或原 DFX golden 驻留 | [准备成对镜像](#准备成对镜像) → [加载 Stage 1](#加载-stage-1) |
-| 本次启动已加载配套 Stage 1，尚未传过 Stage 2 | [枚举与检查 MCAP](#枚举与检查-mcap) → [加载 Stage 2](#加载-stage-2) |
+| 本次启动已加载配套 Stage 1，尚未传过 Stage 2 | [枚举与检查 MCAP](#枚举与检查-mcap) → [加载 Stage 2](#加载-fft-stage-2) |
 | 已有本版 FFT 且切换成功 | [接管与实测](#接管与实测)，无需重复配置 |
 | 状态不明、编程中断或旧映射 | [异常处理与恢复](#异常处理与恢复) |
 
@@ -163,11 +163,11 @@ fi
 | Control | bit 12 MCAP Design Switch=0，仍处于接管前 |
 | 下载记录 | 本次启动确实加载了配套 Stage 1，且没有发过 Stage 2 或发生中断 |
 
-Design Switch=0 单独不能证明镜像配对或最近一次传输干净。若为 1，停止编程并核实已驻留应用。全部符合后查 `python3 lab.py guide stage2`。
+Design Switch=0 单独不能证明镜像配对或最近一次传输干净。若为 1，停止编程并核实已驻留应用。全部符合后查 `python3 lab.py guide fft-stage2`。
 
-## 加载 Stage 2
+## 加载 FFT Stage 2
 
-主题 `stage2`。先完成 `python3 lab.py guide mcap`，沿用已核对的 Bash 数组 `xv` 和 `BDF`。如果换了会话或设备状态发生变化，重新核对，禁止直接执行本节命令。本阶段不再移除设备、重扫、调用 JTAG 或加载 XDMA 应用。命令使用 [XVSEC 的 US/US+ Stage 2 接口](https://github.com/Xilinx/dma_ip_drivers/blob/a918c5196a09f95756af244a607d543d9dce5bfb/XVSEC/linux-kernel/docs/README)。
+主题 `fft-stage2`。本节仅用于普通 FFT Tandem。已有 masw Field Updates 平台时改查 `python3 lab.py guide stage2-load`。先完成 `python3 lab.py guide mcap`，沿用已核对的 Bash 数组 `xv` 和 `BDF`。如果换了会话或设备状态发生变化，重新核对，禁止直接执行本节命令。本阶段不再移除设备、重扫、调用 JTAG 或加载 XDMA 应用。命令使用 [XVSEC 的 US/US+ Stage 2 接口](https://github.com/Xilinx/dma_ip_drivers/blob/a918c5196a09f95756af244a607d543d9dce5bfb/XVSEC/linux-kernel/docs/README)。
 
 **写入前最后一次检查。** 确认仍是同一物理目标、同一次启动、同一对文件。进入工作区根目录，保留日志。
 

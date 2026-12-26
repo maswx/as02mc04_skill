@@ -2,7 +2,11 @@
 
 在 XCKU3P 上开发寄存器 IP 或高速数据流应用。DFX 路径复用已布线的 PCIe、XDMA 和 ICAPE3，只编译并在线替换用户逻辑。
 [Codex skill](skills/as02mc04-pcie-axi/SKILL.md) 已包含 golden、静态检查点、用户模块、主机工具和示例。
-可以复制整个 `skills/as02mc04-pcie-axi` 目录单独使用，无需额外下载硬件包。
+旧 DFX 示例可直接使用随包文件。开发与已部署 masw Stage 1 匹配的 Stage 2 需另外取得该部署的基线。
+
+## 开发 masw Stage 2
+
+板卡已固化通用 Stage 1 时，按 [开发指南](skills/as02mc04-pcie-axi/field/README.md) 导入锁定基线，修改 `user_top`、仿真、构建和验证用户镜像。指南以可编程掩码的流式 XOR 为例，涵盖 H2C、C2H、AXI-Lite 与 MSI。初始化工作区后运行 `python3 lab.py guide stage2` 即可开始。
 
 ## 快速开始
 
@@ -14,7 +18,7 @@ cd ip-lab
 python3 lab.py verify
 ```
 
-初始化和校验只需 Linux 与 Python 3.6+。板上已有匹配的 golden 时可直接运行 ADD、XOR、SUB 和 MUL 四个预编译模块。
+初始化和校验只需 Linux 与 Python 3.6+。板上已有匹配的 DFX golden 时可直接运行 ADD、XOR、SUB 和 MUL 四个预编译模块。
 首次部署见[平台说明](skills/as02mc04-pcie-axi/platform/README.md)。
 按[IP 验证教程](skills/as02mc04-pcie-axi/platform/quickstart.md)核对设备、切换模块和验证输出。
 
@@ -48,10 +52,11 @@ python3 lab.py report build/dfx/mul_v1
 `report` 指向本次实现报告所在目录。它提取时序、布线、DRC 和关键日志行，不代替签核。
 需要自行处理 AW/W 等总线信号时，使用[独立 AXI4-Lite 例程](skills/as02mc04-pcie-axi/examples/pcie_axi/README.md)。
 
-## 两种加载流程
+## 加载流程
 
 | 工程 | 按步骤查看 | 场景 |
 |---|---|---|
+| [masw Field Updates](skills/as02mc04-pcie-axi/field/README.md) | `python3 lab.py guide stage2` | 复用匹配的 Stage 1，开发和加载自定义流、寄存器及用户中断 |
 | [Vivado DFX 编译与局部加载](skills/as02mc04-pcie-axi/platform/dfx-flow.md) | `python3 lab.py guide dfx-flow` | 首次实现 ADD 基线，或复用锁定静态区编译、验证并加载用户模块 |
 | [Tandem PCIe 逐级加载](skills/as02mc04-pcie-axi/examples/pcie_fft/tandem/sequence.md) | `python3 lab.py guide tandem` | 判断是否需要下载 Stage 1，核对 MCAP，发送配套 Stage 2 并验证 XDMA 回传 |
 
@@ -77,8 +82,7 @@ make -C skills/as02mc04-pcie-axi/examples/pcie_fft replay
 将 `skills/as02mc04-pcie-axi` 完整复制到 Codex 的技能目录，或让 Codex 读取仓库内的
 `SKILL.md`。可以这样开始。
 
-> 使用 $as02mc04-pcie-axi，把当前项目里的 RTL 接入预置 golden。先建立独立工作区，
-> 根据我的参考模型生成仿真和主机测试，完成局部编译并检查时序。
+> 使用 $as02mc04-pcie-axi，复用板上 masw Stage 1 对应的基线，开发一个由 AXI-Lite 控制的 H2C 到 C2H 流处理模块。先运行用户 RTL 仿真，生成 Stage 2，检查时序和兼容性，暂不上板。
 
 ## 文件与验证范围
 

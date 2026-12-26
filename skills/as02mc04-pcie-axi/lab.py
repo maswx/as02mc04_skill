@@ -59,7 +59,7 @@ def init(dest):
     sid, names = verify(BUNDLE, full=True)
     dest.mkdir(parents=True)
     ignore = shutil.ignore_patterns('build', '__pycache__', '.Xil', '*.jou', '*.log', '*.pyc')
-    for name in ('platform', 'examples', 'as02mc04'):
+    for name in ('platform', 'examples', 'as02mc04', 'field'):
         shutil.copytree(str(ROOT / name), str(dest / name), ignore=ignore)
     for name in ('lab.py', 'LICENSE', '.gitignore'):
         shutil.copy2(str(ROOT / name), str(dest / name))
@@ -70,7 +70,7 @@ def init(dest):
         (target / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(str(BUNDLE / name), str(target / name))
     verify(target)
-    print('Ready: {}\nShell: {}\nSee README.md and platform/quickstart.md in the new workspace.'.format(dest, sid))
+    print('Ready: {}\nDFX golden shell: {}\nSee README.md. For masw Field Updates run python3 lab.py guide stage2.'.format(dest, sid))
 
 
 def module_name(value):

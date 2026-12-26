@@ -1,4 +1,4 @@
 interface:
   display_name: "AS02MC04 FPGA 开发与验证"
-  short_description: "按数据通路选择 DFX、AXI4-Lite 或 XDMA 流工程，完成仿真、实现与实板验证"
-  default_prompt: "使用 $as02mc04-pcie-axi，根据当前 IP 的接口选择工程，复用已有工作区，完成仿真、编译和签核检查。"
+  short_description: "开发 masw Stage 2、DFX 和 XDMA 应用，仿真并验证 DMA 与 MSI"
+  default_prompt: "使用 $as02mc04-pcie-axi，先确认板上平台与可复用的基线，根据接口开发用户逻辑，完成仿真、编译和签核。"

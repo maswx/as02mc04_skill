@@ -19,11 +19,12 @@
 
 | 改动 | 最少需要做的工作 |
 |---|---|
+| 已有 masw Stage 1，开发 H2C、C2H、AXI-Lite 或用户 MSI | 从 [Stage 2 指南](../field/README.md) 和 `guide stage2` 开始，导入部署基线，复用静态区 |
 | 只读已有报告、调幅调频、改网页 | 读已有报告或在线调参无需重建。修改 `examples/pcie_fft/host/` 后运行主机测试，若改了 HTML 模板则重新生成报告并重启读取它的服务 |
 | 已有 golden，接口适合少量 32 位寄存器 | 改 `ip/`，用预置的静态检查点构建局部模块。只测试内置 ADD/XOR/SUB/MUL 时连局部编译也可跳过 |
 | 改 DFX 静态逻辑、VPD ROM、分区边界或时钟 | 改 `platform/`，新建平台，重建配套模块。原 `lab.py` 仍固定校验发行版 |
-| 需要自己接收 AXI4-Lite 的 AW/W/AR 等信号 | 改 `examples/pcie_axi/`。此工程独立生成完整 bit，DMA 流端口空闲 |
-| 主机 RAM 大块双向搬运 | 从 `examples/pcie_fft/` 的 AXI-Stream 工程派生。选单镜像或 Tandem，修改数据通路后重新实现所选工程 |
+| 需要独立整片 AXI4-Lite 从设备 | 改 `examples/pcie_axi/`。此工程独立生成完整 bit，DMA 流端口空闲 |
+| 独立工程的主机 RAM 大块双向搬运 | 从 `examples/pcie_fft/` 的 AXI-Stream 工程派生。选单镜像或 Tandem，修改数据通路后重新实现所选工程 |
 
 把接口约定写在 RTL 端口旁或测试中。记录数据位宽、符号、字节序、定点缩放、延迟或完成条件、帧尾和允许误差。
 例如 FFT 验收可以用 37 kHz 整频点检验峰值，用 183.25 kHz 检验泄漏与全部复数频点。只看峰值会漏掉相位、符号和输出顺序错误。
@@ -32,6 +33,8 @@
 预编译 DFX 的主机测试无需 Vivado。生成工程和编译在可写工作区完成，`init` 只复制当时的源码，旧工作区的本地修改应先对比再同步。
 
 ## 设计接口与约束
+
+masw 用户分区按 `guide stage2-rtl` 实现。BAR0 从 0 开始，H2C、C2H 和 MSI 均直接进入 user_top。
 
 **DFX 寄存器。** 从 [user_top 模板](starter/rtl/user_top.sv) 出发，在工作区编辑 `ip/rtl/`，以 [user_stub.sv](rtl/user_stub.sv) 为分区端口约定。
 `clk` 为 250 MHz，`resetn` 同步低有效。隔离时逻辑被复位，解除隔离后不要依赖上一模块的状态。
@@ -56,6 +59,8 @@ AW 和 W 要能任意先后到达，接齐再提交一次写入。B/R 在背压�
 增加时钟、管脚或 CDC 时先核对[引脚表](../as02mc04/1.0/part0_pins.xml)、时钟关系和复位释放，再检查同步器或异步 FIFO。不要用宽泛的 false path 隐藏未处理的跨域路径。
 
 ## 仿真和参考模型
+
+masw Stage 2 用 `guide stage2-sim` 和 `make -C field sim-user`，显式指定 RTL、测试台和宏。
 
 按改动范围选择命令，先跑便宜的主机和接口测试。下列命令都不访问板卡。
 
@@ -87,6 +92,7 @@ FFT 的 `preview` 只算 CPU 参考，`replay` 只读已有数据，修改 RTL �
 | 新 DFX 平台 | `python3 platform/build.py --out build/new-shell demo` | 新目录，含 ADD 基线和独立实现的 XOR。只生成基线用 `base` |
 | 独立 AXI | `python3 lab.py guide axi` 查看 Vivado Tcl 顺序 | `build/pcie_axi/` 下的实现运行和 `build/reports/` |
 | FFT 单镜像 | `make -C examples/pcie_fft bit` | `build/pcie_fft/pcie_fft.runs/impl_1/pcie_fft_top.bit` |
+| masw Stage 2 | `guide stage2-build`，导入基线后用 `make -C field module` | `build/field/模块名/masw_tandem2.bit` 和 `module.sha256` |
 | FFT Tandem | `make -C examples/pcie_fft tandem` | `build/tandem/fft_tandem1.bit` 和同次实现的 `fft_tandem2.bit` |
 
 **DFX 编译链。** [Vivado DFX 编译与局部加载](dfx-flow.md)按实际脚本顺序解释每个检查点。首次实现静态区查 `guide dfx-base`，只改用户模块查 `guide dfx-rm`，打包和兼容性检查查 `guide dfx-check`。
@@ -97,7 +103,7 @@ FFT 的 `preview` 只算 CPU 参考，`replay` 只读已有数据，修改 RTL �
 
 ## 签核和时序收敛
 
-用 `python3 lab.py report build/tandem` 查看本次实现的原始摘要。DFX 用户模块换成 `build/dfx/模块名`，新平台基线换成 `build/new-shell`，FFT 单镜像用 `build/pcie_fft`，独立 AXI 用 `build/reports`。
+用 `python3 lab.py report build/tandem` 查看本次实现的原始摘要。masw Stage 2 换成 `build/field/模块名`，DFX 用户模块换成 `build/dfx/模块名`，新平台基线换成 `build/new-shell`，FFT 单镜像用 `build/pcie_fft`，独立 AXI 用 `build/reports`。
 摘要只提取对应目录的报告和常用日志，缺失或未知项需回到原报告核查。命令成功仅表示完成提取。随包预编译文件不含实现报告，查[发行版验证记录](golden-validation.md)并核对 `lab.py verify`。
 
 1. **先核对运行。** 检查构建进程退出状态、工具版本、顶层、目标料号、生成时间和本次文件路径。遇错误先看最早失败阶段的 ERROR 或 CRITICAL WARNING，不能以旧 bit 或旧 PASS 代替当前结果。
@@ -130,6 +136,7 @@ report_cdc -summary
 | 新装 DFX 或恢复静态平台 | `jtag`，使用本版完整 `add/boot.bit` 临时加载 SRAM | 重扫后确认地址，复核平台 ID 和初始 ADD。自建平台用 `platform/host/dfx.py` 和对应清单 |
 | 独立 BAR 示例 | `axi-board`，用该工程的完整 bit 和 C 工具 | BAR0 签名 0x41303450，独占后做寄存器和 RAM 自检。与 DFX 可共用 PCI ID |
 | FFT 单镜像 | `dma`，JTAG 加载完整 `pcie_fft_top.bit` | 核对下载记录、XDMA 驱动、收发节点所属 BDF 和每帧结果 |
+| masw Stage 2 | `guide stage2-load` 和 `guide stage2-test`，仅在等待接管时发送一次 | 应用 ID、寄存器、按算法比对的输出、IRQ 和 events_0 |
 | FFT Tandem | `tandem`，确认匹配的 Stage 1 等待配置，再用 MCAP 发送配套 Stage 2，切换后按 `xdma` 核实通道 | MCAP 成功、Design Switch、FFT1 标识和实测回传。已有可运行 FFT 时可直接测试 |
 | 持久化 DFX | `flash`，仅限明确授权写入，核对器件、JEDEC、双备份、SRAM 实测和 MCS | 写后全片比对，重载、重扫、核对身份并复测。冷启动枚举另测 |
 
@@ -141,6 +148,8 @@ BAR 方案要求目标端点未被驱动占用。DMA 方案在应用配置完成
 交接保留工程路径、版本、关键报告、镜像配对信息、测试范围、未通过项、当前模块和服务状态。只做仿真时明确未上板。
 
 ## 按现象定位故障
+
+masw 先查 `guide stage2-debug`，区分静态区配对、MCAP、帧格式和中断传递。
 
 从第一处失败开始查。保留对应构建目录、命令、退出码、首条诊断及相邻几行。以下路径从工作区根目录计算。
 

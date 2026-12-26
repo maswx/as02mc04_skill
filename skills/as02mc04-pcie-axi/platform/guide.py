@@ -4,6 +4,7 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 FLOW = 'platform/development.md'
+FIELD = 'field/README.md'
 DFX = 'platform/quickstart.md'
 SHELL = 'platform/README.md'
 DFX_FLOW = 'platform/dfx-flow.md'
@@ -19,6 +20,13 @@ TOPICS = {
     'signoff': (FLOW, '签核和时序收敛'),
     'deploy': (FLOW, '部署与验收'),
     'debug': (FLOW, '按现象定位故障'),
+    'stage2': (FIELD, '选择 Stage 2 和导入基线'),
+    'stage2-rtl': (FIELD, '实现用户逻辑'),
+    'stage2-sim': (FIELD, '仿真用户 RTL'),
+    'stage2-build': (FIELD, '构建与签核'),
+    'stage2-load': (FIELD, '通过 MCAP 首次加载'),
+    'stage2-test': (FIELD, '验证 AXI-Lite、DMA 和 MSI'),
+    'stage2-debug': (FIELD, '按现象排查'),
     'dfx-flow': (DFX_FLOW, '选择 DFX 编译路径'),
     'dfx-base': (DFX_FLOW, '首次构建 DFX 静态平台'),
     'dfx-rm': (DFX_FLOW, '复用静态区编译 DFX 用户模块'),
@@ -39,7 +47,7 @@ TOPICS = {
     'tandem-build': (TANDEM, '准备成对镜像'),
     'stage1': (TANDEM, '加载 Stage 1'),
     'mcap': (TANDEM, '枚举与检查 MCAP'),
-    'stage2': (TANDEM, '加载 Stage 2'),
+    'fft-stage2': (TANDEM, '加载 FFT Stage 2'),
     'xdma': (TANDEM, '接管与实测'),
     'tandem-fault': (TANDEM, '异常处理与恢复'),
     'dma': (FFT, '实板运行'),
@@ -97,13 +105,13 @@ def report(directory):
                 print(row[:180])
             if len(rows) > 10:
                 print('More rules in ' + str(path))
-    for name in ('ip', 'static', 'base', 'rm', 'module', 'images', 'synth', 'route', 'vivado'):
+    for name in ('ip', 'static', 'base', 'rm', 'module', 'images', 'synth', 'route', 'vivado', 'user', 'impl'):
         log = directory / (name + '.log')
         if log.is_file():
             with log.open(errors='replace') as stream:
                 for number, line in enumerate(stream, 1):
                     if line.startswith(('ERROR:', 'CRITICAL WARNING:', 'ROUTE_PASS ', 'PR_VERIFY_PASS',
-                                        'IMAGE_PASS ', 'IMPLEMENTATION_PASS ', 'BITSTREAM=')):
+                                        'CAP_CHECK ', 'IMAGE_PASS ', 'IMPLEMENTATION_PASS ', 'BITSTREAM=')):
                         print('{}:{} {}'.format(log.name, number, line.strip()[:200]))
                         if line.startswith(('ERROR:', 'CRITICAL WARNING:')):
                             break
